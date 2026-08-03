@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Precificação — Comida Urbana Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#111008;
+    --panel:#1B1A10;
+    --panel-2:#221F14;
+    --input-bg:#0C0B06;
+    --border:#332F1E;
+    --red:#E8002D;
+    --gold:#C8A84B;
+    --text:#F5F2E8;
+    --text-muted:#A9A48F;
+    --ok:#5FAE6E;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'DM Sans', sans-serif;
+    padding:24px 16px 80px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+  h1,h2,h3{font-family:'Bebas Neue', sans-serif; letter-spacing:0.5px; margin:0;}
+  h1{font-size:34px; color:var(--gold);}
+  h2{font-size:24px; color:var(--gold); margin-bottom:4px;}
+  .subtitle{color:var(--text-muted); font-size:14px; margin:4px 0 0;}
+  header{margin-bottom:28px; border-bottom:2px solid var(--red); padding-bottom:16px;}
+  section{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px 20px 24px;
+    margin-bottom:20px;
+  }
+  section#sec-cenarios{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:var(--panel-2);
+    box-shadow:0 8px 16px -8px rgba(0,0,0,0.5);
+  }
+  .cenarios-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+  .dias-mes-compact{display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;}
+  .dias-mes-compact label{font-size:12px; color:var(--text-muted); white-space:nowrap;}
+  .dias-mes-compact input{width:76px; text-align:center; background:var(--input-bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:7px; font-size:15px;}
+  .toggle-btn{
+    background:var(--input-bg); border:1px solid var(--border); color:var(--gold);
+    border-radius:6px; width:36px; height:36px; font-size:15px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    transition:transform 0.2s ease; font-family:'DM Sans';
+  }
+  .toggle-btn:hover{border-color:var(--gold);}
+  .toggle-btn.collapsed{transform:rotate(-90deg);}
+  .conversao-box{
+    margin:18px 0; padding:16px; background:rgba(200,168,75,0.06); border:1px solid rgba(200,168,75,0.3);
+    border-radius:8px;
+  }
+  .conv-card{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; margin-bottom:10px;
+  }
+  .conv-card-top{display:flex; gap:8px; align-items:center; margin-bottom:10px;}
+  .conv-card-top input.conv-nome{flex:1;}
+  .conv-card-top select.conv-modo{
+    background:var(--input-bg); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:8px 10px; font-size:13px; font-family:'DM Sans';
+  }
+  .conv-field{display:flex; flex-direction:column; gap:4px; min-width:100px; flex:1;}
+  .conv-field label{font-size:11px; text-transform:uppercase; letter-spacing:0.3px; color:var(--text-muted);}
+  .conv-card-fields{display:flex; flex-wrap:wrap; gap:10px;}
+  .conv-card input{
+    background:var(--input-bg); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:8px; font-size:14px; font-family:'DM Sans'; width:100%;
+  }
+  .conv-remove{
+    background:none; border:1px solid var(--border); color:var(--text-muted); border-radius:6px;
+    width:32px; height:32px; cursor:pointer; font-size:16px; flex-shrink:0;
+  }
+  .conv-remove:hover{border-color:var(--red); color:var(--red);}
+  .conv-resultado-row{
+    margin-top:10px; padding-top:10px; border-top:1px solid var(--border);
+    display:flex; justify-content:space-between; font-size:14px;
+  }
+  .conv-resultado-row .conv-resultado{font-weight:700; color:var(--gold);}
+  .conv-add-cmv{
+    background:var(--red); border:none; color:#fff; border-radius:6px;
+    width:26px; height:26px; cursor:pointer; font-size:16px; font-weight:700; line-height:1;
+    flex-shrink:0;
+  }
+  .conv-add-cmv:hover{background:#c40027;}
+  #add-conversao-btn{
+    margin-top:4px; background:none; border:1px dashed var(--gold); color:var(--gold);
+    border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; font-family:'DM Sans'; font-weight:700;
+  }
+  #add-conversao-btn:hover{background:rgba(200,168,75,0.1);}
+  .step-eyebrow{font-size:12px; color:var(--red); font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;}
+  .field-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--border);}
+  .field-row:last-child{border-bottom:none;}
+  .field-row label{font-size:15px; color:var(--text);}
+  .field-row input[type=number]{
+    width:130px; text-align:right; background:var(--input-bg); border:1px solid var(--border);
+    color:var(--text); border-radius:6px; padding:8px 10px; font-size:15px; font-family:'DM Sans';
+  }
+  .field-row input[type=text]{
+    flex:1; background:var(--input-bg); border:1px solid var(--border);
+    color:var(--text); border-radius:6px; padding:8px 10px; font-size:15px; font-family:'DM Sans';
+  }
+  .field-row select{
+    background:var(--input-bg); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:8px 10px; font-size:15px; font-family:'DM Sans';
+  }
+  input:focus{outline:none; border-color:var(--gold);}
+  .scenario-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px;}
+  .scenario-card{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:14px;
+  }
+  .scenario-card .label{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:8px;}
+  .scenario-card.pessimista .label{color:#D98A8A;}
+  .scenario-card.realista .label{color:var(--gold);}
+  .scenario-card.meta .label{color:var(--ok);}
+  .scenario-card input{width:100%; background:var(--input-bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:8px 10px; font-size:16px; text-align:center;}
+  .dias-mes-row{display:flex; align-items:center; gap:12px; margin-top:14px;}
+  .dias-mes-row label{font-size:14px; color:var(--text-muted);}
+  .dias-mes-row input{width:80px; text-align:center; background:var(--input-bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:8px; font-size:15px;}
+  .cmv-row{display:flex; gap:10px; align-items:center; padding:6px 0;}
+  .cmv-row input[type=text], .cmv-row input[type=number]{
+    background:var(--input-bg); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:8px 10px; font-size:15px; font-family:'DM Sans';
+  }
+  .cmv-row input[type=text]{flex:1;}
+  .cmv-row button{
+    background:none; border:1px solid var(--border); color:var(--text-muted); border-radius:6px;
+    width:32px; height:32px; cursor:pointer; font-size:16px; flex-shrink:0;
+  }
+  .cmv-row button:hover{border-color:var(--red); color:var(--red);}
+  #add-cmv-btn{
+    margin-top:10px; background:none; border:1px dashed var(--gold); color:var(--gold);
+    border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; font-family:'DM Sans'; font-weight:700;
+  }
+  #add-cmv-btn:hover{background:rgba(200,168,75,0.1);}
+  .preview{
+    margin-top:16px; padding:14px 16px; background:rgba(232,0,45,0.06); border:1px solid rgba(232,0,45,0.25);
+    border-radius:8px;
+  }
+  .preview .preview-title{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--red); font-weight:700; margin-bottom:10px;}
+  .preview-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .preview-item{text-align:center;}
+  .preview-item .val{font-size:20px; font-weight:700; color:var(--text);}
+  .preview-item .lbl{font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;}
+  .fees-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:14px;}
+  .fee-field{display:flex; flex-direction:column; gap:6px;}
+  .fee-field label{font-size:13px; color:var(--text-muted);}
+  .fee-field .input-pct{position:relative;}
+  .fee-field input{width:100%; background:var(--input-bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:10px 28px 10px 10px; font-size:15px; text-align:right;}
+  .fee-field .pct-sign{position:absolute; right:10px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:14px; pointer-events:none;}
+  .results{background:var(--panel-2); border:2px solid var(--gold);}
+  .results h2{margin-bottom:14px;}
+  .result-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+  .result-card{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px;}
+  .result-card .rlabel{font-size:12px; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; font-weight:700;}
+  .result-card.pessimista .rlabel{color:#D98A8A;}
+  .result-card.realista .rlabel{color:var(--gold);}
+  .result-card.meta .rlabel{color:var(--ok);}
+  .rline{display:flex; justify-content:space-between; font-size:14px; padding:4px 0; color:var(--text-muted);}
+  .rline .rprice{color:var(--text); font-size:22px; font-weight:700;}
+  .rline.final{border-top:1px solid var(--border); margin-top:6px; padding-top:10px;}
+  .warning{color:var(--red); font-size:13px; margin-top:10px;}
+  .preco-praticado-box{margin:24px 0 18px; padding-top:18px; border-top:2px solid var(--red);}
+  .preco-praticado-box label{font-size:15px; font-weight:700; color:var(--text); display:block; margin-bottom:8px;}
+  .preco-praticado-box .input-pct{display:flex; align-items:center; background:var(--input-bg); border:1px solid var(--border); border-radius:6px; padding:0 10px;}
+  .preco-praticado-box .currency-sign{color:var(--text-muted); font-size:15px; margin-right:6px;}
+  .preco-praticado-box input{background:transparent; border:none; color:var(--text); padding:10px 0; font-size:18px; font-weight:700; text-align:right; flex:1; width:100%;}
+  .preco-praticado-box select{
+    background:var(--input-bg); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:10px; font-size:15px; font-family:'DM Sans'; width:100%;
+  }
+  .preco-praticado-box input[readonly]{color:var(--text-muted); cursor:not-allowed;}
+  .result-card .rline.negativo{color:var(--red);}
+  .result-card .rprice.negativo{color:var(--red) !important;}
+  .ifood-fee-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--border);}
+  .ifood-fee-row:last-of-type{border-bottom:none;}
+  .ifood-toggle{display:flex; align-items:center; gap:10px; font-size:15px; color:var(--text); cursor:pointer;}
+  .ifood-toggle input[type=checkbox]{width:18px; height:18px; accent-color:var(--red); cursor:pointer;}
+  .ifood-fee-row .input-pct{position:relative; width:100px;}
+  .ifood-fee-row .input-pct input{width:100%; background:var(--input-bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:8px 24px 8px 8px; font-size:15px; text-align:right;}
+  .ifood-fee-row .pct-sign{position:absolute; right:8px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:13px; pointer-events:none;}
+  footer a:hover{text-decoration:none;}
+  @media (max-width:640px){
+    .scenario-grid, .preview-grid, .fees-grid, .result-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Calculadora de Precificação</h1>
+    <p class="subtitle">Comida Urbana Academy — descubra o preço certo do seu prato em 5 passos</p>
+  </header>
+
+  <section id="sec-cenarios">
+    <div class="step-eyebrow">Passo 1</div>
+    <div class="cenarios-header">
+      <div>
+        <h2>Seus cenários de venda</h2>
+        <p class="subtitle" id="cenarios-subtitle" style="margin-bottom:0;">Quantos pratos você vende por dia em cada cenário?</p>
+      </div>
+      <div style="display:flex; align-items:flex-start; gap:10px;">
+        <div class="dias-mes-compact">
+          <label for="dias-mes">Dias abertos/mês</label>
+          <input type="number" id="dias-mes" value="26" min="1" max="31">
+        </div>
+        <button id="toggle-cenarios-btn" class="toggle-btn" type="button" aria-expanded="true" aria-label="Ocultar cenários">▾</button>
+      </div>
+    </div>
+    <div class="scenario-grid" id="scenario-grid" style="margin-top:14px;">
+      <div class="scenario-card pessimista">
+        <div class="label">Pessimista</div>
+        <input type="number" id="qtd-pessimista" value="100" min="0">
+      </div>
+      <div class="scenario-card realista">
+        <div class="label">Realista</div>
+        <input type="number" id="qtd-realista" value="150" min="0">
+      </div>
+      <div class="scenario-card meta">
+        <div class="label">Meta</div>
+        <input type="number" id="qtd-meta" value="200" min="0">
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-logistica">
+    <div class="step-eyebrow">Passo 2</div>
+    <h2>Custo logístico</h2>
+    <p class="subtitle" style="margin-bottom:10px;">Quantas entregas cada motoboy consegue fazer por dia, e como você paga por isso?</p>
+    <div class="field-row"><label>Entregas por motoboy (por dia)</label><input type="number" id="entregas-por-motoboy" value="0" min="0"></div>
+    <div class="field-row">
+      <label>Forma de pagamento</label>
+      <select id="tipo-pagamento-motoboy">
+        <option value="diaria">Por diária</option>
+        <option value="entrega">Por entrega</option>
+      </select>
+    </div>
+    <div class="field-row" id="row-valor-diaria"><label>Valor da diária</label><input type="number" id="valor-diaria" value="0" min="0"></div>
+    <div class="field-row" id="row-valor-entrega" style="display:none;"><label>Valor por entrega</label><input type="number" id="valor-entrega" value="0" min="0" step="0.01"></div>
+    <div class="field-row"><label>Custos diversos de logística</label><input type="number" id="custo-logistica-extra" value="0" min="0"></div>
+    <p class="subtitle" style="margin-top:8px;">Outros custos mensais ligados à logística: app de roteirização, pessoa contratada para atendimento de motoboys, entre outros.</p>
+
+    <div class="preview">
+      <div class="preview-title">Motoboys necessários por cenário</div>
+      <div class="preview-grid">
+        <div class="preview-item"><div class="val" id="moto-qtd-pessimista">0</div><div class="lbl">Pessimista</div></div>
+        <div class="preview-item"><div class="val" id="moto-qtd-realista">0</div><div class="lbl">Realista</div></div>
+        <div class="preview-item"><div class="val" id="moto-qtd-meta">0</div><div class="lbl">Meta</div></div>
+      </div>
+    </div>
+    <div class="preview">
+      <div class="preview-title">Custo logístico mensal por cenário</div>
+      <div class="preview-grid">
+        <div class="preview-item"><div class="val" id="log-custo-pessimista">R$ 0,00</div><div class="lbl">Pessimista</div></div>
+        <div class="preview-item"><div class="val" id="log-custo-realista">R$ 0,00</div><div class="lbl">Realista</div></div>
+        <div class="preview-item"><div class="val" id="log-custo-meta">R$ 0,00</div><div class="lbl">Meta</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-fixos">
+    <div class="step-eyebrow">Passo 3</div>
+    <h2>Custos fixos e de pessoal</h2>
+
+    <h3 style="font-size:15px; font-family:'DM Sans'; font-weight:700; color:var(--text); margin:14px 0 4px;">Custos fixos</h3>
+    <div class="field-row"><label>Total de custos fixos</label><input type="number" class="custo-fixo" value="0" min="0"></div>
+    <p class="subtitle" style="margin-top:8px;">Some todas as suas contas fixas do mês e preencha o total: luz, água, gás, aluguel, internet, sistemas, entre outras.</p>
+
+    <h3 style="font-size:15px; font-family:'DM Sans'; font-weight:700; color:var(--text); margin:18px 0 4px;">Custos de pessoal</h3>
+    <div class="field-row"><label>Funcionários</label><input type="number" class="custo-pessoal" value="0" min="0"></div>
+    <div class="field-row"><label>Pró-labore</label><input type="number" class="custo-pessoal" value="0" min="0"></div>
+    <p class="subtitle" style="margin-top:8px;">Pró-labore: o valor que você gostaria de tirar para você mensalmente.</p>
+
+    <div class="preview">
+      <div class="preview-title">Custo fixo por item vendido (logística + custos fixos + pessoal ÷ pratos vendidos no mês)</div>
+      <div class="preview-grid">
+        <div class="preview-item"><div class="val" id="prev-fixo-pessimista">R$ 0,00</div><div class="lbl">Pessimista</div></div>
+        <div class="preview-item"><div class="val" id="prev-fixo-realista">R$ 0,00</div><div class="lbl">Realista</div></div>
+        <div class="preview-item"><div class="val" id="prev-fixo-meta">R$ 0,00</div><div class="lbl">Meta</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-cmv">
+    <div class="step-eyebrow">Passo 4</div>
+    <h2>Custo do prato (CMV)</h2>
+    <p class="subtitle" style="margin-bottom:10px;">Liste tudo que compõe o prato: ingredientes, embalagens, molhos etc.</p>
+    <div id="cmv-rows"></div>
+    <button id="add-cmv-btn" type="button">+ Adicionar item</button>
+
+    <div class="conversao-box">
+      <div class="preview-title">Calculadora de conversão (por prato)</div>
+      <p class="subtitle" style="margin-bottom:10px;">Ajuda a descobrir o custo por prato de um item comprado por quilo ou por unidade, já considerando perda. Ex: carne a R$ 32,00/kg, usou 2kg, 30% de perda, rendeu 12 pratos.</p>
+      <div id="conversao-rows"></div>
+      <button id="add-conversao-btn" type="button">+ Adicionar item</button>
+      <div class="conv-resultado-row" style="border-top:2px solid var(--gold); margin-top:14px;">
+        <span>Soma da calculadora de conversão</span>
+        <span class="conv-resultado" id="conv-total">R$ 0,00</span>
+      </div>
+    </div>
+
+    <div class="preview" style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="preview-title" style="margin-bottom:0;">CMV — custo direto do prato</div>
+      <div class="val" id="total-cmv" style="font-size:22px;">R$ 0,00</div>
+    </div>
+
+    <div class="preview">
+      <div class="preview-title">Custo total por prato (fixos + pessoal + logística + CMV)</div>
+      <div class="preview-grid">
+        <div class="preview-item"><div class="val" id="prev-cmv-pessimista">R$ 0,00</div><div class="lbl">Pessimista</div></div>
+        <div class="preview-item"><div class="val" id="prev-cmv-realista">R$ 0,00</div><div class="lbl">Realista</div></div>
+        <div class="preview-item"><div class="val" id="prev-cmv-meta">R$ 0,00</div><div class="lbl">Meta</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-taxas">
+    <div class="step-eyebrow">Passo 5</div>
+    <h2>Taxas variáveis e margem</h2>
+    <p class="subtitle" style="margin-bottom:14px;">Aplicadas sobre o preço final de venda.</p>
+    <div class="fees-grid">
+      <div class="fee-field">
+        <label>Taxa de transação</label>
+        <div class="input-pct"><input type="number" id="taxa-transacao" value="0" min="0" step="0.1"><span class="pct-sign">%</span></div>
+      </div>
+      <div class="fee-field">
+        <label>Imposto</label>
+        <div class="input-pct"><input type="number" id="imposto" value="0" min="0" step="0.1"><span class="pct-sign">%</span></div>
+      </div>
+      <div class="fee-field">
+        <label>Margem de lucro desejada</label>
+        <div class="input-pct"><input type="number" id="margem" value="0" min="0" step="0.1"><span class="pct-sign">%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="results">
+    <h2>Resultado por cenário</h2>
+
+    <div class="preco-praticado-box" style="margin-top:0; padding-top:0; border-top:none;">
+      <label for="preco-praticado">Preço que você vai praticar</label>
+      <div class="input-pct" style="max-width:220px;">
+        <span class="currency-sign">R$</span>
+        <input type="number" id="preco-praticado" value="0" min="0" step="0.10">
+      </div>
+      <p class="subtitle" style="margin-top:6px;">Preencha o preço real de venda para ver o resultado em cada cenário.</p>
+    </div>
+
+    <div class="result-grid" id="praticado-grid">
+      <div class="result-card pessimista">
+        <div class="rlabel">Pessimista</div>
+        <div class="rline"><span>Custo por prato</span><span id="res-custo-pessimista">R$ 0,00</span></div>
+        <div class="rline final"><span>Vendendo a esse preço</span><span class="rprice" id="prat-preco-pessimista">R$ 0,00</span></div>
+        <div class="rline"><span>Lucro por prato</span><span id="prat-lucro-pessimista">R$ 0,00</span></div>
+        <div class="rline"><span>Margem real</span><span id="prat-margem-pessimista">0%</span></div>
+        <div class="rline"><span>CMV real</span><span id="prat-cmvpct-pessimista">0%</span></div>
+        <div class="rline"><span>Custo fixo real</span><span id="prat-fixopct-pessimista">0%</span></div>
+      </div>
+      <div class="result-card realista">
+        <div class="rlabel">Realista</div>
+        <div class="rline"><span>Custo por prato</span><span id="res-custo-realista">R$ 0,00</span></div>
+        <div class="rline final"><span>Vendendo a esse preço</span><span class="rprice" id="prat-preco-realista">R$ 0,00</span></div>
+        <div class="rline"><span>Lucro por prato</span><span id="prat-lucro-realista">R$ 0,00</span></div>
+        <div class="rline"><span>Margem real</span><span id="prat-margem-realista">0%</span></div>
+        <div class="rline"><span>CMV real</span><span id="prat-cmvpct-realista">0%</span></div>
+        <div class="rline"><span>Custo fixo real</span><span id="prat-fixopct-realista">0%</span></div>
+      </div>
+      <div class="result-card meta">
+        <div class="rlabel">Meta</div>
+        <div class="rline"><span>Custo por prato</span><span id="res-custo-meta">R$ 0,00</span></div>
+        <div class="rline final"><span>Vendendo a esse preço</span><span class="rprice" id="prat-preco-meta">R$ 0,00</span></div>
+        <div class="rline"><span>Lucro por prato</span><span id="prat-lucro-meta">R$ 0,00</span></div>
+        <div class="rline"><span>Margem real</span><span id="prat-margem-meta">0%</span></div>
+        <div class="rline"><span>CMV real</span><span id="prat-cmvpct-meta">0%</span></div>
+        <div class="rline"><span>Custo fixo real</span><span id="prat-fixopct-meta">0%</span></div>
+      </div>
+    </div>
+    <div class="warning" id="warning-prejuizo" style="display:none;"></div>
+  </section>
+
+  <section id="sec-ifood">
+    <div class="step-eyebrow">Calculadora de Aplicativos de Delivery</div>
+    <h2>Preço recomendado no app</h2>
+    <p class="subtitle" style="margin-bottom:14px;">Ative as taxas que se aplicam ao seu caso — o preço é recalculado para cobrir tudo isso e manter o custo do prato intacto.</p>
+
+    <div class="preco-praticado-box" style="margin-top:0; padding-top:0; border-top:none;">
+      <label for="ifood-custo-base">Custo do prato usado no cálculo</label>
+      <div class="input-pct" style="max-width:220px;">
+        <span class="currency-sign">R$</span>
+        <input type="number" id="ifood-custo-base" value="0" min="0" step="0.01" readonly>
+      </div>
+      <p class="subtitle" style="margin-top:6px;">Espelha automaticamente o "Preço que você vai praticar" preenchido lá em cima.</p>
+    </div>
+
+    <div class="ifood-fee-row">
+      <label class="ifood-toggle"><input type="checkbox" id="ifood-app-on" checked><span>Taxa do Aplicativo</span></label>
+      <div class="input-pct"><input type="number" id="ifood-app-pct" value="12" min="0" step="0.1"><span class="pct-sign">%</span></div>
+    </div>
+    <div class="ifood-fee-row">
+      <label class="ifood-toggle"><input type="checkbox" id="ifood-transacao-on" checked><span>Taxa de transação</span></label>
+      <div class="input-pct"><input type="number" id="ifood-transacao-pct" value="2.9" min="0" step="0.1"><span class="pct-sign">%</span></div>
+    </div>
+    <div class="ifood-fee-row">
+      <label class="ifood-toggle"><input type="checkbox" id="ifood-transferencia-on"><span>Taxa de recebimento semanal</span></label>
+      <div class="input-pct"><input type="number" id="ifood-transferencia-pct" value="1.9" min="0" step="0.1"><span class="pct-sign">%</span></div>
+    </div>
+
+    <div class="preco-praticado-box">
+      <label for="ifood-campanha-on">Você deseja diluir a Campanha Inteligente nos pedidos do iFood?</label>
+      <select id="ifood-campanha-on" style="max-width:160px;">
+        <option value="nao">Não</option>
+        <option value="sim">Sim</option>
+      </select>
+    </div>
+
+    <div id="ifood-campanha-fields" style="display:none;">
+      <div class="field-row"><label>Valor investido por dia na Campanha Inteligente</label><input type="number" id="ifood-campanha-valor" value="0" min="0" step="0.01"></div>
+      <div class="field-row"><label>Número de pedidos em média recebidos</label><input type="number" id="ifood-campanha-pedidos" value="0" min="0" step="1"></div>
+      <div class="preview" style="display:flex; align-items:center; justify-content:space-between;">
+        <div class="preview-title" style="margin-bottom:0;">Custo da campanha por pedido</div>
+        <div class="val" id="ifood-campanha-custo" style="font-size:18px;">R$ 0,00</div>
+      </div>
+    </div>
+
+    <div class="preview" style="display:flex; align-items:center; justify-content:space-between; margin-top:18px;">
+      <div class="preview-title" style="margin-bottom:0;">Preço recomendado no app</div>
+      <div class="val" id="ifood-preco-recomendado" style="font-size:24px;">R$ 0,00</div>
+    </div>
+    <div class="warning" id="ifood-warning" style="display:none;"></div>
+  </section>
+
+</div>
+
+<footer style="max-width:920px; margin:0 auto; padding:20px 16px 0; text-align:center; border-top:1px solid var(--border);">
+  <p class="subtitle">Feito por Comida Urbana Academy — <a href="https://www.instagram.com/casal.urbano" target="_blank" rel="noopener" style="color:var(--gold);">@casal.urbano</a></p>
+</footer>
+
+<script>
+function brl(v){
+  if(!isFinite(v)) v = 0;
+  return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+}
+
+let cmvIdCounter = 0;
+function addCmvRow(nome, valor){
+  cmvIdCounter++;
+  const id = cmvIdCounter;
+  const row = document.createElement('div');
+  row.className = 'cmv-row';
+  row.dataset.id = id;
+  row.innerHTML = `
+    <input type="text" class="cmv-nome" placeholder="Ex: Saco kraft" value="${nome||''}">
+    <input type="number" class="cmv-valor" placeholder="0,00" value="${valor!=null?valor:''}" min="0" step="0.01" style="width:110px;">
+    <button type="button" aria-label="Remover item">×</button>
+  `;
+  row.querySelector('button').addEventListener('click', () => { row.remove(); recalc(); });
+  row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', recalc));
+  document.getElementById('cmv-rows').appendChild(row);
+}
+
+document.getElementById('add-cmv-btn').addEventListener('click', () => addCmvRow('', ''));
+addCmvRow('Saco kraft', 0.45);
+addCmvRow('', '');
+
+let convIdCounter = 0;
+function addConversaoRow(){
+  convIdCounter++;
+  const row = document.createElement('div');
+  row.className = 'conv-card';
+  row.innerHTML = `
+    <div class="conv-card-top">
+      <input type="text" class="conv-nome" placeholder="Ex: Carne">
+      <select class="conv-modo">
+        <option value="kg">Por kg</option>
+        <option value="unidade">Por unidade</option>
+      </select>
+      <button type="button" class="conv-remove" aria-label="Remover item">×</button>
+    </div>
+    <div class="conv-card-fields">
+      <div class="conv-field campo-kg">
+        <label>R$ por kg</label>
+        <input type="number" class="conv-valor-kg" min="0" step="0.01">
+      </div>
+      <div class="conv-field campo-kg">
+        <label>Kg usados</label>
+        <input type="number" class="conv-kg-usado" min="0" step="0.01">
+      </div>
+      <div class="conv-field campo-unidade" style="display:none;">
+        <label>R$ por unidade</label>
+        <input type="number" class="conv-valor-unidade" min="0" step="0.01">
+      </div>
+      <div class="conv-field campo-unidade" style="display:none;">
+        <label>Unidades na receita</label>
+        <input type="number" class="conv-qtd-unidade" min="0" step="1">
+      </div>
+      <div class="conv-field">
+        <label>% de perda</label>
+        <input type="number" class="conv-perda" min="0" max="99" step="1">
+      </div>
+      <div class="conv-field">
+        <label>Pratos que rendeu</label>
+        <input type="number" class="conv-pratos" min="0" step="1">
+      </div>
+    </div>
+    <div class="conv-resultado-row">
+      <span>Custo por prato</span>
+      <span style="display:flex; align-items:center; gap:10px;">
+        <span class="conv-resultado">R$ 0,00</span>
+        <button type="button" class="conv-add-cmv" title="Adicionar esse item ao CMV">+</button>
+      </span>
+    </div>
+  `;
+
+  const modoSelect = row.querySelector('.conv-modo');
+  function atualizarModo(){
+    const isKg = modoSelect.value === 'kg';
+    row.querySelectorAll('.campo-kg').forEach(el => el.style.display = isKg ? 'flex' : 'none');
+    row.querySelectorAll('.campo-unidade').forEach(el => el.style.display = isKg ? 'none' : 'flex');
+    calcRow();
+  }
+
+  function calcRow(){
+    const perda = parseFloat(row.querySelector('.conv-perda').value) || 0;
+    const pratos = parseFloat(row.querySelector('.conv-pratos').value) || 0;
+    const fatorPerda = perda < 100 ? 1 - perda/100 : 0;
+
+    let custoTotalInsumo = 0;
+    if(modoSelect.value === 'kg'){
+      const valorKg = parseFloat(row.querySelector('.conv-valor-kg').value) || 0;
+      const kgUsado = parseFloat(row.querySelector('.conv-kg-usado').value) || 0;
+      const kgAjustado = fatorPerda > 0 ? kgUsado / fatorPerda : 0;
+      custoTotalInsumo = valorKg * kgAjustado;
+    } else {
+      const valorUnidade = parseFloat(row.querySelector('.conv-valor-unidade').value) || 0;
+      const qtdUnidade = parseFloat(row.querySelector('.conv-qtd-unidade').value) || 0;
+      const qtdAjustada = fatorPerda > 0 ? qtdUnidade / fatorPerda : 0;
+      custoTotalInsumo = valorUnidade * qtdAjustada;
+    }
+
+    const resultado = pratos > 0 ? custoTotalInsumo / pratos : 0;
+    row.dataset.resultado = resultado;
+    row.querySelector('.conv-resultado').textContent = brl(resultado);
+    atualizarConvTotal();
+  }
+
+  modoSelect.addEventListener('change', atualizarModo);
+  row.querySelector('.conv-remove').addEventListener('click', () => { row.remove(); atualizarConvTotal(); });
+  row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', calcRow));
+  row.querySelector('.conv-add-cmv').addEventListener('click', () => {
+    const nome = row.querySelector('.conv-nome').value || 'Item convertido';
+    const valor = parseFloat(row.dataset.resultado) || 0;
+    addCmvRow(nome, valor.toFixed(2));
+    recalc();
+  });
+  calcRow();
+  document.getElementById('conversao-rows').appendChild(row);
+}
+
+function atualizarConvTotal(){
+  const total = [...document.querySelectorAll('.conv-card')].reduce((s,c)=>s+(parseFloat(c.dataset.resultado)||0),0);
+  document.getElementById('conv-total').textContent = brl(total);
+}
+
+document.getElementById('add-conversao-btn').addEventListener('click', addConversaoRow);
+addConversaoRow();
+
+document.getElementById('tipo-pagamento-motoboy').addEventListener('change', function(){
+  const isDiaria = this.value === 'diaria';
+  document.getElementById('row-valor-diaria').style.display = isDiaria ? 'flex' : 'none';
+  document.getElementById('row-valor-entrega').style.display = isDiaria ? 'none' : 'flex';
+  recalc();
+});
+
+document.getElementById('toggle-cenarios-btn').addEventListener('click', function(){
+  const grid = document.getElementById('scenario-grid');
+  const subtitle = document.getElementById('cenarios-subtitle');
+  const isHidden = grid.style.display === 'none';
+  grid.style.display = isHidden ? 'grid' : 'none';
+  subtitle.style.display = isHidden ? 'block' : 'none';
+  this.classList.toggle('collapsed', !isHidden);
+  this.setAttribute('aria-expanded', String(isHidden));
+  this.setAttribute('aria-label', isHidden ? 'Ocultar cenários' : 'Mostrar cenários');
+});
+
+function getScenarios(){
+  return {
+    pessimista: parseFloat(document.getElementById('qtd-pessimista').value) || 0,
+    realista: parseFloat(document.getElementById('qtd-realista').value) || 0,
+    meta: parseFloat(document.getElementById('qtd-meta').value) || 0,
+  };
+}
+
+let userEditedPreco = false;
+document.getElementById('preco-praticado').addEventListener('input', () => { userEditedPreco = true; });
+
+function recalc(){
+  const diasMes = parseFloat(document.getElementById('dias-mes').value) || 0;
+  const scenarios = getScenarios();
+
+  const totalFixo = [...document.querySelectorAll('.custo-fixo')].reduce((s,i)=>s+(parseFloat(i.value)||0),0);
+  const totalPessoal = [...document.querySelectorAll('.custo-pessoal')].reduce((s,i)=>s+(parseFloat(i.value)||0),0);
+
+  const entregasPorMotoboy = parseFloat(document.getElementById('entregas-por-motoboy').value) || 0;
+  const tipoPagamento = document.getElementById('tipo-pagamento-motoboy').value;
+  const valorDiaria = parseFloat(document.getElementById('valor-diaria').value) || 0;
+  const valorEntrega = parseFloat(document.getElementById('valor-entrega').value) || 0;
+  const custoLogisticaExtra = parseFloat(document.getElementById('custo-logistica-extra').value) || 0;
+
+  const totalCMV = [...document.querySelectorAll('.cmv-valor')].reduce((s,i)=>s+(parseFloat(i.value)||0),0);
+  document.getElementById('total-cmv').textContent = brl(totalCMV);
+
+  const taxaTransacao = parseFloat(document.getElementById('taxa-transacao').value) || 0;
+  const imposto = parseFloat(document.getElementById('imposto').value) || 0;
+  const margem = parseFloat(document.getElementById('margem').value) || 0;
+  const totalPercentual = taxaTransacao + imposto + margem;
+
+  const custoPorPratoDict = {};
+
+  ['pessimista','realista','meta'].forEach(key => {
+    const pratosDia = scenarios[key];
+    const motoboys = entregasPorMotoboy > 0 ? Math.ceil(pratosDia / entregasPorMotoboy) : 0;
+    document.getElementById('moto-qtd-'+key).textContent = motoboys;
+
+    const custoLogistica = (tipoPagamento === 'diaria'
+      ? motoboys * valorDiaria * diasMes
+      : pratosDia * diasMes * valorEntrega) + custoLogisticaExtra;
+    document.getElementById('log-custo-'+key).textContent = brl(custoLogistica);
+
+    const pratosMes = pratosDia * diasMes;
+    const totalFixoPessoal = totalFixo + totalPessoal + custoLogistica;
+
+    const custoFixoPorPrato = pratosMes > 0 ? totalFixoPessoal / pratosMes : 0;
+    document.getElementById('prev-fixo-'+key).textContent = brl(custoFixoPorPrato);
+
+    const custoTotalPorPrato = custoFixoPorPrato + totalCMV;
+    custoPorPratoDict[key] = { custoTotalPorPrato, custoFixoPorPrato };
+    document.getElementById('prev-cmv-'+key).textContent = brl(custoTotalPorPrato);
+    document.getElementById('res-custo-'+key).textContent = brl(custoTotalPorPrato);
+  });
+
+  const precoInput = document.getElementById('preco-praticado');
+  if(!userEditedPreco){
+    let precoSugerido = 0;
+    if(totalPercentual < 100){
+      precoSugerido = custoPorPratoDict.realista.custoTotalPorPrato / (1 - totalPercentual/100);
+    }
+    precoInput.value = precoSugerido.toFixed(2);
+  }
+  const precoPraticado = parseFloat(precoInput.value) || 0;
+
+  ['pessimista','realista','meta'].forEach(key => {
+    const { custoTotalPorPrato, custoFixoPorPrato } = custoPorPratoDict[key];
+    const lucroPraticado = precoPraticado - custoTotalPorPrato - (precoPraticado * (taxaTransacao+imposto)/100);
+    const margemReal = precoPraticado > 0 ? (lucroPraticado / precoPraticado * 100) : 0;
+    const cmvPct = precoPraticado > 0 ? (totalCMV / precoPraticado * 100) : 0;
+    const fixoPct = precoPraticado > 0 ? (custoFixoPorPrato / precoPraticado * 100) : 0;
+
+    document.getElementById('prat-preco-'+key).textContent = brl(precoPraticado);
+    const lucroEl = document.getElementById('prat-lucro-'+key);
+    lucroEl.textContent = brl(lucroPraticado);
+    lucroEl.classList.toggle('negativo', lucroPraticado < 0);
+    document.getElementById('prat-margem-'+key).textContent = margemReal.toFixed(1).replace('.', ',') + '%';
+    document.getElementById('prat-cmvpct-'+key).textContent = cmvPct.toFixed(1).replace('.', ',') + '%';
+    document.getElementById('prat-fixopct-'+key).textContent = fixoPct.toFixed(1).replace('.', ',') + '%';
+  });
+
+  const anyLoss = ['pessimista','realista','meta'].some(key => {
+    const el = document.getElementById('prat-lucro-'+key);
+    return el.classList.contains('negativo');
+  });
+  const warnPrejuizo = document.getElementById('warning-prejuizo');
+  if(anyLoss){
+    warnPrejuizo.style.display = 'block';
+    warnPrejuizo.textContent = 'Nesse preço, pelo menos um cenário está dando prejuízo por prato.';
+  } else {
+    warnPrejuizo.style.display = 'none';
+  }
+
+  const ifoodCustoInput = document.getElementById('ifood-custo-base');
+  ifoodCustoInput.value = precoPraticado.toFixed(2);
+  let ifoodCustoBase = parseFloat(ifoodCustoInput.value) || 0;
+
+  const appOn = document.getElementById('ifood-app-on').checked;
+  const transacaoOn = document.getElementById('ifood-transacao-on').checked;
+  const transferenciaOn = document.getElementById('ifood-transferencia-on').checked;
+  const appPct = parseFloat(document.getElementById('ifood-app-pct').value) || 0;
+  const transacaoPct = parseFloat(document.getElementById('ifood-transacao-pct').value) || 0;
+  const transferenciaPct = parseFloat(document.getElementById('ifood-transferencia-pct').value) || 0;
+
+  const campanhaOn = document.getElementById('ifood-campanha-on').value === 'sim';
+  document.getElementById('ifood-campanha-fields').style.display = campanhaOn ? 'block' : 'none';
+  let campanhaPorPedido = 0;
+  if(campanhaOn){
+    const valorCampanha = parseFloat(document.getElementById('ifood-campanha-valor').value) || 0;
+    const pedidosCampanha = parseFloat(document.getElementById('ifood-campanha-pedidos').value) || 0;
+    campanhaPorPedido = pedidosCampanha > 0 ? valorCampanha / pedidosCampanha : 0;
+    document.getElementById('ifood-campanha-custo').textContent = brl(campanhaPorPedido);
+    ifoodCustoBase += campanhaPorPedido;
+  }
+
+  const ifoodTotalPct = (appOn?appPct:0) + (transacaoOn?transacaoPct:0) + (transferenciaOn?transferenciaPct:0);
+  const ifoodWarning = document.getElementById('ifood-warning');
+  let precoIfood = 0;
+  if(ifoodTotalPct >= 100){
+    ifoodWarning.style.display = 'block';
+    ifoodWarning.textContent = 'A soma das taxas ativas chegou a 100% ou mais — o preço ficaria infinito. Desative ou reduza alguma taxa.';
+  } else {
+    ifoodWarning.style.display = 'none';
+    precoIfood = ifoodCustoBase / (1 - ifoodTotalPct/100);
+  }
+  document.getElementById('ifood-preco-recomendado').textContent = brl(precoIfood);
+}
+
+document.querySelectorAll('input').forEach(inp => inp.addEventListener('input', recalc));
+document.getElementById('ifood-campanha-on').addEventListener('change', recalc);
+recalc();
+</script>
+
+</body>
+</html>
