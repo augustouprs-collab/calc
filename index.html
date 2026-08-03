@@ -6,6 +6,7 @@
 <title>Calculadora de Precificação — Comida Urbana Academy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root{
     --bg:#111008;
@@ -96,6 +97,12 @@
     flex-shrink:0;
   }
   .conv-add-cmv:hover{background:#c40027;}
+  #baixar-pdf-btn{
+    background:var(--gold); border:none; color:#111008; font-weight:700;
+    border-radius:8px; padding:14px 28px; font-size:15px; cursor:pointer; font-family:'DM Sans';
+  }
+  #baixar-pdf-btn:hover{background:#dbbb63;}
+  #baixar-pdf-btn:disabled{opacity:0.6; cursor:wait;}
   #add-conversao-btn{
     margin-top:4px; background:none; border:1px dashed var(--gold); color:var(--gold);
     border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; font-family:'DM Sans'; font-weight:700;
@@ -298,7 +305,8 @@
   <section id="sec-cmv">
     <div class="step-eyebrow">Passo 4</div>
     <h2>Custo do prato (CMV)</h2>
-    <p class="subtitle" style="margin-bottom:10px;">Liste tudo que compõe o prato: ingredientes, embalagens, molhos etc.</p>
+    <div class="field-row"><label>Nome do prato</label><input type="text" id="nome-prato" placeholder="Ex: Feijoada" style="max-width:220px;"></div>
+    <p class="subtitle" style="margin:8px 0 10px;">Liste tudo que compõe o prato: ingredientes, embalagens, molhos etc.</p>
     <div id="cmv-rows"></div>
     <button id="add-cmv-btn" type="button">+ Adicionar item</button>
 
@@ -441,6 +449,11 @@
       <div class="val" id="ifood-preco-recomendado" style="font-size:24px;">R$ 0,00</div>
     </div>
     <div class="warning" id="ifood-warning" style="display:none;"></div>
+  </section>
+
+  <section id="sec-pdf" style="text-align:center;">
+    <button id="baixar-pdf-btn" type="button">Baixar resumo em PDF</button>
+    <p class="subtitle" style="margin-top:10px;">Gera um resumo com os números que você calculou aqui.</p>
   </section>
 
 </div>
@@ -728,6 +741,206 @@ function recalc(){
 document.querySelectorAll('input').forEach(inp => inp.addEventListener('input', recalc));
 document.getElementById('ifood-campanha-on').addEventListener('change', recalc);
 recalc();
+
+function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+document.getElementById('baixar-pdf-btn').addEventListener('click', function(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const PAGE_W = 210;
+  const MARGIN = 16;
+  const RIGHT = PAGE_W - MARGIN;
+
+  const GOLD = [200, 168, 75];
+  const RED = [232, 0, 45];
+  const DARK_BG = [17, 16, 8];
+  const TEXT = [40, 38, 30];
+  const MUTED = [150, 145, 130];
+  const LIGHT_LINE = [225, 220, 205];
+
+  const nomePrato = (document.getElementById('nome-prato').value || '').trim();
+  const titulo = nomePrato ? ('Precificação para ' + nomePrato) : 'Precificação do seu prato';
+
+  let y = 0;
+
+  // Header band
+  doc.setFillColor(...DARK_BG);
+  doc.rect(0, 0, PAGE_W, 34, 'F');
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.8);
+  doc.line(0, 34, PAGE_W, 34);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(19);
+  doc.setTextColor(...GOLD);
+  doc.text(titulo, MARGIN, 17);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(210, 205, 190);
+  doc.text('Comida Urbana Academy  •  gerado em ' + new Date().toLocaleDateString('pt-BR'), MARGIN, 26);
+
+  y = 46;
+
+  function checkPageBreak(minSpace){
+    if(y > 297 - minSpace){
+      doc.addPage();
+      y = 20;
+    }
+  }
+
+  function sectionTitle(text){
+    checkPageBreak(20);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12.5);
+    doc.setTextColor(...RED);
+    doc.text(text.toUpperCase(), MARGIN, y);
+    y += 3;
+    doc.setDrawColor(...GOLD);
+    doc.setLineWidth(0.6);
+    doc.line(MARGIN, y, RIGHT, y);
+    y += 7;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(...TEXT);
+  }
+
+  function row(label, value, opts){
+    opts = opts || {};
+    checkPageBreak(10);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(...TEXT);
+    doc.text(label, MARGIN + (opts.indent || 0), y);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...(opts.color || TEXT));
+    doc.text(String(value), RIGHT, y, { align: 'right' });
+    y += 6.5;
+  }
+
+  function scenarioHeader(nome, colorRgb){
+    checkPageBreak(12);
+    y += 1;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...colorRgb);
+    doc.text(nome, MARGIN, y);
+    doc.setDrawColor(...LIGHT_LINE);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN, y + 1.5, RIGHT, y + 1.5);
+    y += 6.5;
+  }
+
+  const CORES = {
+    pessimista: [200, 120, 110],
+    realista: GOLD,
+    meta: [100, 165, 110]
+  };
+  const NOMES = { pessimista: 'Pessimista', realista: 'Realista', meta: 'Meta' };
+
+  const COL_LABEL_W = 40;
+  const COL_W = 44;
+  const COL_X = [MARGIN + COL_LABEL_W + 4, MARGIN + COL_LABEL_W + 4 + COL_W, MARGIN + COL_LABEL_W + 4 + COL_W * 2];
+
+  function comparisonHeader(){
+    checkPageBreak(14);
+    ['pessimista','realista','meta'].forEach((key, i) => {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...CORES[key]);
+      doc.text(NOMES[key], COL_X[i] + COL_W, y, { align: 'right' });
+    });
+    y += 5;
+    doc.setDrawColor(...LIGHT_LINE);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN, y - 3, RIGHT, y - 3);
+  }
+
+  function comparisonRow(label, values){
+    checkPageBreak(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...TEXT);
+    doc.text(label, MARGIN, y);
+    doc.setFont('helvetica', 'bold');
+    ['pessimista','realista','meta'].forEach((key, i) => {
+      doc.text(String(values[key]), COL_X[i] + COL_W, y, { align: 'right' });
+    });
+    y += 6.5;
+  }
+
+  const diasMes = document.getElementById('dias-mes').value;
+
+  sectionTitle('Cenário Realista');
+  row('Dias abertos por mês', diasMes);
+  row('Pratos vendidos por dia', document.getElementById('qtd-realista').value);
+  row('Motoboys necessários', document.getElementById('moto-qtd-realista').textContent);
+  row('Custo logístico mensal', document.getElementById('log-custo-realista').textContent);
+  row('Custo total por prato', document.getElementById('res-custo-realista').textContent);
+
+  sectionTitle('Custo do prato (CMV)');
+  document.querySelectorAll('#cmv-rows .cmv-row').forEach(cmvRow => {
+    const nome = cmvRow.querySelector('.cmv-nome').value.trim();
+    const valor = parseFloat(cmvRow.querySelector('.cmv-valor').value) || 0;
+    if(nome || valor){
+      row(nome || '(item sem nome)', brl(valor));
+    }
+  });
+  y += 1;
+  doc.setFont('helvetica', 'bold');
+  row('Total CMV', document.getElementById('total-cmv').textContent);
+
+  sectionTitle('Preço praticado');
+  row('Preço que você vai praticar', 'R$ ' + document.getElementById('preco-praticado').value);
+
+  sectionTitle('Comparação entre cenários');
+  comparisonHeader();
+  comparisonRow('Custo por prato', {
+    pessimista: document.getElementById('res-custo-pessimista').textContent,
+    realista: document.getElementById('res-custo-realista').textContent,
+    meta: document.getElementById('res-custo-meta').textContent
+  });
+  comparisonRow('Lucro por prato', {
+    pessimista: document.getElementById('prat-lucro-pessimista').textContent,
+    realista: document.getElementById('prat-lucro-realista').textContent,
+    meta: document.getElementById('prat-lucro-meta').textContent
+  });
+  comparisonRow('Margem real', {
+    pessimista: document.getElementById('prat-margem-pessimista').textContent,
+    realista: document.getElementById('prat-margem-realista').textContent,
+    meta: document.getElementById('prat-margem-meta').textContent
+  });
+  comparisonRow('CMV real', {
+    pessimista: document.getElementById('prat-cmvpct-pessimista').textContent,
+    realista: document.getElementById('prat-cmvpct-realista').textContent,
+    meta: document.getElementById('prat-cmvpct-meta').textContent
+  });
+  comparisonRow('Custo fixo real', {
+    pessimista: document.getElementById('prat-fixopct-pessimista').textContent,
+    realista: document.getElementById('prat-fixopct-realista').textContent,
+    meta: document.getElementById('prat-fixopct-meta').textContent
+  });
+
+  sectionTitle('Aplicativos de delivery');
+  row('Preço recomendado no app', document.getElementById('ifood-preco-recomendado').textContent);
+
+  // Footer on every page
+  const totalPages = doc.internal.getNumberOfPages();
+  for(let i = 1; i <= totalPages; i++){
+    doc.setPage(i);
+    doc.setDrawColor(...LIGHT_LINE);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN, 289, RIGHT, 289);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...MUTED);
+    doc.text('Comida Urbana Academy  •  @casal.urbano', MARGIN, 294);
+    doc.text('Página ' + i + ' de ' + totalPages, RIGHT, 294, { align: 'right' });
+  }
+
+  const nomeArquivo = 'precificacao-' + (nomePrato ? nomePrato.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'prato') + '.pdf';
+  doc.save(nomeArquivo);
+});
 </script>
 
 </body>
